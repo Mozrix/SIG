@@ -1,0 +1,47 @@
+{
+  "width": 600,
+  "height": 388,
+  "bounds": [
+    [
+      -5.346895022030968,
+      103.81913536757014
+    ],
+    [
+      -4.854174637037575,
+      104.5783642238419
+    ]
+  ],
+  "pixelHa": 1.9695,
+  "validPixels": 101683,
+  "kecamatan": [
+    "BENGKUNAT",
+    "NGAMBUR",
+    "SUOH",
+    "PESISIR SELATAN",
+    "BANDARNEGERISUOH",
+    "ULUBELU",
+    "PESISIR TENGAH",
+    "AIRHITAM",
+    "GEDUNGSURIAN",
+    "KEBUNTEBU",
+    "SEKINCAU",
+    "WAYTENONG",
+    "KARYAPENGGAWA",
+    "PESISIR UTARA",
+    "BALIKBUKIT",
+    "BATUBRAK",
+    "BELALAU",
+    "SUKAU",
+    "LUMBOKSEMINUNG",
+    "SUMBERJAYA",
+    "BATUKETULIS",
+    "PAGARDEWA",
+    "BUKITKEMUNING",
+    "WARKUKRANAU SELATAN",
+    "LEMONG",
+    "BANJIT",
+    "BUAYPEMACA"
+  ],
+  "chirpsMin": 3305.9,
+  "chirpsMax": 4053.9
+}

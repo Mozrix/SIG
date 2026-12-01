@@ -1,0 +1,12 @@
+{
+  "name": "kakao-lambar-webgis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebGIS Dinamis Kesesuaian Lahan Kakao Kabupaten Lampung Barat",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

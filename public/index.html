@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Dinamis Kesesuaian Lahan Kakao — Lampung Barat</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Controls -->
+    <aside class="sidebar" id="sidebar">
+      <header class="brand">
+        <div class="brand-badge">SIG KAKAO</div>
+        <h1>Kesesuaian Lahan Kakao</h1>
+        <p class="subtitle">Kabupaten Lampung Barat · Dinamis &amp; Real-Time</p>
+      </header>
+
+      <!-- Mode Sumber Curah Hujan -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Sumber Data Curah Hujan</h2>
+          <span class="status-pill" id="modeBadge">BASELINE</span>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button class="tab-btn active" data-mode="baseline">CHIRPS 2025</button>
+          <button class="tab-btn" data-mode="realtime">Real-Time</button>
+          <button class="tab-btn" data-mode="manual">Simulasi</button>
+        </div>
+
+        <!-- Panel Baseline -->
+        <div class="mode-panel" id="panel-baseline">
+          <p class="hint">
+            Menggunakan raster <strong>CHIRPS v3.0 (2025)</strong> sesuai laporan
+            (<code>3.306 – 4.054 mm/thn</code>) dengan bobot:
+            <strong>30% Elevasi + 35% Lereng + 35% Hujan</strong>.
+          </p>
+        </div>
+
+        <!-- Panel Real-Time Open-Meteo -->
+        <div class="mode-panel hidden" id="panel-realtime">
+          <p class="hint">
+            Menarik data curah hujan <strong>365 hari terakhir + live</strong> dari
+            <strong>Open-Meteo API</strong> pada 20 titik grid Lampung Barat (interpolasi IDW).
+          </p>
+          <div class="row-actions">
+            <button id="btnFetchRealtime" class="btn-primary">Sync Real-Time Sekarang</button>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkAutoRefresh" checked />
+            <span>Auto-update tiap 5 menit</span>
+          </label>
+          <div class="meta-box" id="realtimeMeta">
+            <div>Status: <span id="rtStatus">Belum disinkronkan</span></div>
+            <div>Rata-rata Wilayah: <strong id="rtAvgMm">-</strong></div>
+            <div>Update Terakhir: <span id="rtUpdated">-</span></div>
+          </div>
+        </div>
+
+        <!-- Panel Simulasi Manual -->
+        <div class="mode-panel hidden" id="panel-manual">
+          <div class="sub-tabs">
+            <button class="sub-btn active" data-sim="offset">Offset (±mm)</button>
+            <button class="sub-btn" data-sim="uniform">Seragam</button>
+            <button class="sub-btn" data-sim="geotiff">Upload .TIF</button>
+          </div>
+
+          <div class="sim-sub" id="sim-offset">
+            <label class="slider-label">
+              <span>Perubahan dari CHIRPS 2025:</span>
+              <strong id="offsetVal">0 mm/thn</strong>
+            </label>
+            <input type="range" id="sliderOffset" min="-1500" max="1500" step="50" value="0" />
+            <div class="preset-row">
+              <button class="chip" data-offset="-800">El Niño (-800)</button>
+              <button class="chip" data-offset="0">Normal (0)</button>
+              <button class="chip" data-offset="500">La Niña (+500)</button>
+            </div>
+          </div>
+
+          <div class="sim-sub hidden" id="sim-uniform">
+            <label class="slider-label">
+              <span>Curah Hujan Seragam:</span>
+              <strong id="uniformVal">3400 mm/thn</strong>
+            </label>
+            <input type="range" id="sliderUniform" min="1500" max="5000" step="50" value="3400" />
+            <div class="preset-row">
+              <button class="chip" data-uniform="2800">Kering (2800)</button>
+              <button class="chip" data-uniform="3400">Optimal (3400)</button>
+              <button class="chip" data-uniform="4100">Ekstrem (4100)</button>
+            </div>
+          </div>
+
+          <div class="sim-sub hidden" id="sim-geotiff">
+            <p class="hint">
+              Unggah file GeoTIFF curah hujan tahunan (<code>EPSG:4326</code>, mm/tahun)
+              untuk dihitung ulang langsung di browser.
+            </p>
+            <input type="file" id="fileGeotiff" accept=".tif,.tiff" class="file-input" />
+            <div class="hint" id="geotiffStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layer Visualisasi -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Layer Peta &amp; Transparansi</h2>
+        </div>
+        <select id="layerSelect" class="select-input">
+          <option value="skor_akhir">Skor Akhir Kesesuaian (1.0 – 4.0)</option>
+          <option value="kelas">Kelas Kesesuaian (S1 / S2 / S3 / N)</option>
+          <option value="rain_mm">Curah Hujan Aktif (mm/tahun)</option>
+          <option value="rain_score">Skor Curah Hujan (1 – 4)</option>
+          <option value="elev_score">Skor Elevasi Statis (1 – 4)</option>
+          <option value="slope_score">Skor Lereng Statis (1 – 4)</option>
+        </select>
+
+        <label class="slider-label" style="margin-top: 10px;">
+          <span>Opasitas Raster:</span>
+          <strong id="opacityVal">80%</strong>
+        </label>
+        <input type="range" id="sliderOpacity" min="10" max="100" step="5" value="80" />
+
+        <div class="toggles-row">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkKecamatan" checked />
+            <span>Batas Kecamatan</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkGridPoints" checked />
+            <span>Titik Grid Cuaca</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Statistik Live -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Ringkasan Kesesuaian Lahan</h2>
+          <span class="small-muted" id="totalAreaLabel">-</span>
+        </div>
+        <div class="stats-bars" id="statsBars"></div>
+      </section>
+
+      <!-- Statistik per Kecamatan -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Detail per Kecamatan</h2>
+        </div>
+        <select id="kecSelect" class="select-input">
+          <option value="ALL">Semua Kecamatan (Kab. Lampung Barat)</option>
+        </select>
+        <div class="kec-detail" id="kecDetail"></div>
+      </section>
+    </aside>
+
+    <!-- Map Canvas -->
+    <main class="map-wrap">
+      <button class="sidebar-toggle" id="btnToggleSidebar" title="Buka/Tutup Panel">☰ Panel</button>
+      <div id="map"></div>
+
+      <!-- Legend -->
+      <div class="legend-box" id="legendBox">
+        <div class="legend-title" id="legendTitle">Skor Kesesuaian Kakao</div>
+        <div class="legend-items" id="legendItems"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
